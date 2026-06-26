@@ -1,0 +1,18 @@
+{
+  "name": "calendar-extraction-proxy",
+  "version": "1.0.0",
+  "description": "Holds the Anthropic API key and extracts calendar events from ticket PDFs/images for the Calendar app.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.65.0",
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

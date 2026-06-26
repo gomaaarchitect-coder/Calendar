@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary:    #0d1b2a;
+  --bg-secondary:  #1a2a3a;
+  --bg-card:       #1e3044;
+  --bg-elev:       #24405a;
+  --accent-cyan:   #00d9ff;
+  --accent-purple: #7c3aed;
+  --text-primary:  #f0f4f8;
+  --text-secondary:#8ba3be;
+  --text-muted:    #5a7a9a;
+  --border:        #2a3f55;
+  --error:         #ef4444;
+  --success:       #22c55e;
+  --warning:       #f59e0b;
+  --today:         rgba(0,217,255,0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.4;
+}
+button { font-family: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent-cyan); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---------- Login ---------- */
+#login-screen { display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+.login-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 40px 32px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.login-card h1 { font-size: 28px; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+.login-card .sub { color: var(--text-secondary); margin-bottom: 28px; font-size: 14px; }
+.login-card label { display: block; font-size: 13px; color: var(--text-secondary); margin: 14px 0 6px; }
+.login-card input {
+  width: 100%; padding: 12px 14px; background: var(--bg-secondary); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text-primary); font-size: 15px;
+}
+.login-card input:focus { border-color: var(--accent-cyan); outline: none; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px 16px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
+  min-height: 44px; transition: filter .15s, background .15s;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn-primary { background: var(--accent-cyan); color: #04222b; width: 100%; margin-top: 20px; }
+.btn-google { background: #fff; color: #1a1a1a; width: 100%; margin-top: 12px; border: 1px solid var(--border); }
+.btn-ghost { background: var(--bg-elev); color: var(--text-primary); }
+.login-divider { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 12px; margin: 20px 0 8px; }
+.login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.toggle-link { background: none; border: none; color: var(--accent-cyan); font-size: 13px; margin-top: 16px; text-align: center; width: 100%; }
+.auth-error { color: var(--error); font-size: 13px; margin-top: 14px; min-height: 18px; display: flex; gap: 6px; align-items: center; }
+
+/* ---------- App shell ---------- */
+#app { display: none; flex-direction: column; min-height: 100vh; }
+header.topbar {
+  display: flex; align-items: center; gap: 10px; padding: 12px 18px;
+  background: var(--bg-secondary); border-bottom: 1px solid var(--border);
+  flex-wrap: wrap; position: sticky; top: 0; z-index: 20;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; }
+.brand .logo { color: var(--accent-cyan); font-size: 22px; }
+.nav-group { display: flex; align-items: center; gap: 6px; }
+.icon-btn {
+  background: var(--bg-elev); border: 1px solid var(--border); color: var(--text-primary);
+  width: 38px; height: 38px; border-radius: 9px; font-size: 18px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.icon-btn:hover { background: var(--bg-card); }
+.today-btn {
+  background: var(--bg-elev); border: 1px solid var(--border); color: var(--text-primary);
+  padding: 0 14px; height: 38px; border-radius: 9px; font-weight: 600; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.today-btn:hover { background: var(--bg-card); }
+.today-btn.connected { border-color: var(--success); color: var(--success); }
+#period-label { font-size: 17px; font-weight: 600; min-width: 150px; }
+.spacer { flex: 1; }
+.view-switch { display: inline-flex; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+.view-switch button { background: none; border: none; color: var(--text-secondary); padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; min-height: 38px; }
+.view-switch button[aria-pressed="true"] { background: var(--accent-cyan); color: #04222b; }
+.sync-status { font-size: 12px; color: var(--text-muted); padding: 6px 10px; border-radius: 8px; background: var(--bg-elev); white-space: nowrap; }
+.sync-synced { color: var(--success); }
+.sync-error { color: var(--error); }
+.sync-offline { color: var(--warning); }
+.sync-loading { color: var(--accent-cyan); }
+.user-chip { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.add-btn { background: var(--accent-cyan); color: #04222b; border: none; height: 38px; padding: 0 16px; border-radius: 9px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.add-btn:hover { filter: brightness(1.08); }
+main.canvas { flex: 1; padding: 18px; overflow: auto; }
+
+/* ---------- Google calendars popover ---------- */
+.gcal-wrap { position: relative; }
+.gcal-pop {
+  position: absolute; top: 46px; right: 0; z-index: 50;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  width: 280px; padding: 12px; box-shadow: 0 18px 50px rgba(0,0,0,0.5);
+}
+.gcal-pop h3 { font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.gcal-item { display: flex; align-items: center; gap: 9px; padding: 7px 4px; font-size: 14px; }
+.gcal-item input { width: 16px; height: 16px; accent-color: var(--accent-cyan); }
+.gcal-swatch { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+.gcal-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcal-foot { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.gcal-foot .btn { flex: 1; min-height: 38px; font-size: 13px; }
+
+/* ---------- Month view ---------- */
+.weekday-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 8px; }
+.weekday-row span { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; gap: 8px; min-height: calc(100vh - 200px); }
+.day-cell {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+  min-height: 96px; display: flex; flex-direction: column; gap: 4px; text-align: left; overflow: hidden;
+  transition: border-color .15s, background .15s;
+}
+.day-cell:hover { border-color: var(--accent-cyan); background: var(--bg-elev); }
+.day-cell.other-month { opacity: .4; }
+.day-cell.is-today { border-color: var(--accent-cyan); background: var(--today); }
+.day-num { font-size: 13px; font-weight: 600; color: var(--text-secondary); align-self: flex-start; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.day-cell.is-today .day-num { background: var(--accent-cyan); color: #04222b; }
+.evt-chip { background: var(--accent-purple); color: #fff; font-size: 11px; font-weight: 500; padding: 2px 6px; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
+.evt-chip .chip-time { opacity: .85; font-variant-numeric: tabular-nums; }
+.evt-chip.readonly { background: transparent !important; border: 1px solid currentColor; border-left: 3px solid currentColor; }
+.evt-chip.readonly .chip-time { opacity: .9; }
+.evt-more { font-size: 10px; color: var(--text-muted); padding-left: 4px; }
+
+/* ---------- Year view ---------- */
+.year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.mini-month { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.mini-month h3 { font-size: 14px; margin-bottom: 10px; text-align: center; cursor: pointer; color: var(--text-primary); }
+.mini-month h3:hover { color: var(--accent-cyan); }
+.mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.mini-grid .mh { font-size: 9px; color: var(--text-muted); text-align: center; }
+.mini-day { font-size: 11px; text-align: center; padding: 4px 0; border-radius: 5px; color: var(--text-secondary); position: relative; border: none; background: none; }
+.mini-day:hover { background: var(--bg-elev); color: var(--text-primary); }
+.mini-day.is-today { background: var(--accent-cyan); color: #04222b; font-weight: 700; }
+.mini-day.has-evt::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--accent-purple); }
+.mini-day.is-today.has-evt::after { background: #04222b; }
+.mini-day.blank { visibility: hidden; }
+
+/* ---------- Week / Day time grid ---------- */
+.timegrid-wrap { display: flex; flex-direction: column; height: calc(100vh - 170px); }
+.timegrid-head { display: grid; gap: 0; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg-primary); z-index: 5; }
+.tg-dayhead { text-align: center; padding: 8px 4px; font-size: 13px; font-weight: 600; border-left: 1px solid var(--border); cursor: pointer; }
+.tg-dayhead:hover { background: var(--bg-elev); }
+.tg-dayhead .dh-day { color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
+.tg-dayhead .dh-num { font-size: 18px; width: 32px; height: 32px; display: inline-flex; margin-top: 2px; align-items: center; justify-content: center; border-radius: 50%; }
+.tg-dayhead.is-today .dh-num { background: var(--accent-cyan); color: #04222b; }
+.timegrid-scroll { flex: 1; overflow-y: auto; }
+.timegrid-body { display: grid; gap: 0; position: relative; }
+.tg-hourlabel { font-size: 11px; color: var(--text-muted); text-align: right; padding: 0 8px; height: 52px; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
+.tg-col { border-left: 1px solid var(--border); position: relative; }
+.tg-hourcell { height: 52px; border-bottom: 1px solid var(--border); }
+.tg-hourcell:hover { background: var(--bg-elev); cursor: pointer; }
+.tg-event { position: absolute; left: 3px; right: 3px; background: var(--accent-purple); color: #fff; border-radius: 6px; padding: 4px 6px; font-size: 11px; overflow: hidden; cursor: pointer; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+.tg-event.readonly { background: transparent !important; border: 1px dashed currentColor; border-left: 3px solid currentColor; box-shadow: none; }
+.tg-event .te-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-event .te-time { opacity: .85; font-size: 10px; }
+.allday-row { display: grid; gap: 0; border-bottom: 1px solid var(--border); background: var(--bg-secondary); }
+.allday-label { font-size: 10px; color: var(--text-muted); padding: 6px 8px; text-align: right; }
+.allday-cell { border-left: 1px solid var(--border); padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 28px; }
+
+/* ---------- Modal ---------- */
+.modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 100; padding: 20px; backdrop-filter: blur(2px); }
+.modal-backdrop.open { display: flex; }
+.modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 70px rgba(0,0,0,0.5); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.modal-head h2 { font-size: 18px; }
+.modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.ro-note { background: var(--bg-elev); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--text-secondary); }
+.field label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 500; }
+.field input[type=text], .field input[type=date], .field input[type=time], .field textarea, .field select {
+  width: 100%; padding: 11px 12px; background: var(--bg-secondary); border: 1px solid var(--border);
+  border-radius: 9px; color: var(--text-primary); font-size: 15px; font-family: inherit;
+}
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent-cyan); outline: none; }
+.field input:disabled, .field textarea:disabled, .field select:disabled { opacity: .7; cursor: default; }
+.field textarea { resize: vertical; min-height: 64px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.checkbox-row { display: flex; align-items: center; gap: 9px; }
+.checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent-cyan); }
+.checkbox-row label { margin: 0; font-size: 14px; color: var(--text-primary); }
+.color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+.color-swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.color-swatch[aria-pressed="true"] { border-color: var(--text-primary); transform: scale(1.12); }
+.modal-foot { display: flex; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--border); }
+.modal-foot .btn { flex: 1; min-height: 44px; }
+.btn-danger { background: transparent; color: var(--error); border: 1px solid var(--error); flex: 0 0 auto !important; padding: 0 16px; }
+.btn-danger:hover { background: rgba(239,68,68,0.12); filter: none; }
+.modal-err { color: var(--error); font-size: 13px; min-height: 16px; }
+
+/* import review list */
+.import-list { display: flex; flex-direction: column; gap: 10px; }
+.import-item { display: flex; gap: 10px; align-items: flex-start; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.import-item input { width: 18px; height: 18px; accent-color: var(--accent-cyan); margin-top: 2px; }
+.import-item .ii-body { flex: 1; }
+.import-item .ii-title { font-weight: 600; font-size: 14px; }
+.import-item .ii-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+/* import overlay */
+.import-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 120; backdrop-filter: blur(2px); }
+.import-overlay.open { display: flex; }
+.import-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 26px 32px; text-align: center; max-width: 320px; }
+.spinner { width: 34px; height: 34px; border: 3px solid var(--border); border-top-color: var(--accent-cyan); border-radius: 50%; margin: 0 auto 14px; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.import-card p { font-size: 14px; color: var(--text-secondary); }
+
+.empty-hint { text-align: center; color: var(--text-muted); font-size: 14px; padding: 40px; grid-column: 1 / -1; }
+
+@media (max-width: 720px) {
+  header.topbar { gap: 8px; }
+  #period-label { min-width: 0; font-size: 15px; flex: 1 0 100%; order: 5; }
+  .view-switch button { padding: 7px 9px; }
+  .user-chip span.email { display: none; }
+  .day-cell { min-height: 64px; padding: 5px; }
+  .month-grid { gap: 4px; }
+  .weekday-row { gap: 4px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1><span class="logo" aria-hidden="true">📅</span> Calendar</h1>
+    <p class="sub">Your own simple calendar. Sign in to sync across devices.</p>
+    <form id="auth-form" autocomplete="on">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required minlength="6">
+      <button type="submit" class="btn btn-primary" id="auth-submit">Sign In</button>
+    </form>
+    <button class="toggle-link" id="toggle-mode">Need an account? Sign up</button>
+    <div class="login-divider">or</div>
+    <button class="btn btn-google" id="google-btn">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.8H9v3.4h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.5-1.8.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.9 10.7a5.4 5.4 0 0 1 0-3.4V5H.9a9 9 0 0 0 0 8l3-2.3z"/><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 .9 5l3 2.3C4.6 5.2 6.6 3.6 9 3.6z"/></svg>
+      Continue with Google
+    </button>
+    <p class="auth-error" id="auth-error" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">📅</span> Calendar</div>
+
+    <div class="nav-group">
+      <button class="icon-btn" id="prev-btn" aria-label="Previous period">‹</button>
+      <button class="today-btn" id="today-btn">Today</button>
+      <button class="icon-btn" id="next-btn" aria-label="Next period">›</button>
+    </div>
+
+    <h1 id="period-label">—</h1>
+    <div class="spacer"></div>
+
+    <div class="view-switch" role="group" aria-label="Calendar view">
+      <button data-view="year"  aria-pressed="false">Year</button>
+      <button data-view="month" aria-pressed="true">Month</button>
+      <button data-view="week"  aria-pressed="false">Week</button>
+      <button data-view="day"   aria-pressed="false">Day</button>
+    </div>
+
+    <button class="today-btn" id="import-btn" aria-label="Import event from a ticket PDF or image"><span aria-hidden="true">📷</span> Ticket</button>
+    <input type="file" id="ticket-input" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" hidden>
+
+    <div class="gcal-wrap">
+      <button class="today-btn" id="gcal-btn" aria-haspopup="true" aria-expanded="false"><span aria-hidden="true">🔗</span> Google</button>
+      <div class="gcal-pop" id="gcal-pop" hidden role="dialog" aria-label="Google calendars"></div>
+    </div>
+
+    <button class="add-btn" id="add-btn"><span aria-hidden="true">＋</span> New</button>
+
+    <span class="sync-status" id="sync-status" aria-live="polite">●</span>
+
+    <div class="user-chip">
+      <span class="email" id="user-email"></span>
+      <button class="today-btn" id="signout-btn" aria-label="Sign out">Sign out</button>
+    </div>
+  </header>
+
+  <main class="canvas" id="canvas" aria-live="polite"></main>
+</div>
+
+<!-- ===================== EVENT MODAL ===================== -->
+<div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modal-title">New Event</h2>
+      <button class="icon-btn" id="modal-close" aria-label="Close dialog">✕</button>
+    </div>
+    <form id="event-form">
+      <div class="modal-body">
+        <p class="ro-note" id="ro-note" hidden></p>
+        <div class="field">
+          <label for="ev-title">Title</label>
+          <input id="ev-title" type="text" required placeholder="e.g. Dentist appointment">
+        </div>
+        <div class="field">
+          <label for="ev-date">Date</label>
+          <input id="ev-date" type="date" required>
+        </div>
+        <div class="checkbox-row">
+          <input id="ev-allday" type="checkbox">
+          <label for="ev-allday">All day</label>
+        </div>
+        <div class="row2" id="time-fields">
+          <div class="field">
+            <label for="ev-start">Start time</label>
+            <input id="ev-start" type="time" value="09:00">
+          </div>
+          <div class="field">
+            <label for="ev-end">End time</label>
+            <input id="ev-end" type="time" value="10:00">
+          </div>
+        </div>
+        <div class="field">
+          <label for="ev-reminder">Reminder</label>
+          <select id="ev-reminder">
+            <option value="-1">None</option>
+            <option value="0">At time of event</option>
+            <option value="5">5 minutes before</option>
+            <option value="10">10 minutes before</option>
+            <option value="30">30 minutes before</option>
+            <option value="60">1 hour before</option>
+            <option value="1440">1 day before</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Color</label>
+          <div class="color-picker" id="color-picker" role="group" aria-label="Event color"></div>
+        </div>
+        <div class="field">
+          <label for="ev-notes">Notes</label>
+          <textarea id="ev-notes" placeholder="Optional details…"></textarea>
+        </div>
+        <p class="modal-err" id="modal-err" aria-live="polite"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="delete-btn" style="display:none;" aria-label="Delete event">Delete</button>
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-btn">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== IMPORT REVIEW MODAL ===================== -->
+<div class="modal-backdrop" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="import-title">Review extracted events</h2>
+      <button class="icon-btn" id="import-close" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="ro-note">Found these in your file. Uncheck any you don't want, then add them.</p>
+      <div class="import-list" id="import-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" id="import-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="import-add">Add selected</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== IMPORT OVERLAY ===================== -->
+<div class="import-overlay" id="import-overlay">
+  <div class="import-card">
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="import-overlay-text">Reading your ticket…</p>
+  </div>
+</div>
+
+<!-- ===================== Firebase + Google ===================== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<script>
+/* ============================================================
+   FIREBASE CONFIG
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCfqcP-8-M-3RwgGahGYrzqwGC2-6R75Lo",
+  authDomain: "my-calendar-16416.firebaseapp.com",
+  databaseURL: "https://my-calendar-16416-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "my-calendar-16416",
+  storageBucket: "my-calendar-16416.firebasestorage.app",
+  messagingSenderId: "1041722498496",
+  appId: "1:1041722498496:web:505b3abdd9ce1f87c7fc25"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db   = firebase.database();
+const APP_KEY = "calendar"; // data path: calendar/users/<uid>/data
+
+/* ============================================================
+   GOOGLE CALENDAR (read-only sync)  —  Bakr: paste your OAuth Client ID
+   ============================================================ */
+const GOOGLE_CLIENT_ID = "1041722498496-1gdppkihvf1q31pkvt8rnj4gr65ph8v4.apps.googleusercontent.com";
+const GOOGLE_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+
+/* ============================================================
+   TICKET EXTRACTION PROXY  —  Bakr: paste your Render proxy URL
+   ============================================================ */
+const PROXY_URL = "https://YOUR-RENDER-APP.onrender.com";
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let appData = getDefaultData();
+let currentUid = null;
+let currentView = 'month';
+let cursor = new Date();
+let editingId = null;
+let modalReadonly = false;
+let selectedColor = '#7c3aed';
+let lastFocused = null;
+
+let tokenClient = null;
+let googleAccessToken = null;
+let googleConnected = false;
+let googleCalendars = [];          // [{id, summary, backgroundColor}]
+let enabledCals = new Set();
+let googleEvents = [];             // normalized read-only events
+let gRange = null;                 // {min, max} epoch ms currently fetched
+let gFetching = false;
+
+const COLORS = ['#00d9ff', '#7c3aed', '#22c55e', '#f59e0b', '#ef4444', '#ec4899', '#3b82f6'];
+const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function getDefaultData() { return { events: {} }; }
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+let isSignup = false;
+auth.getRedirectResult().catch(err => showAuthError(err.message));
+
+document.getElementById('toggle-mode').addEventListener('click', () => {
+  isSignup = !isSignup;
+  document.getElementById('auth-submit').textContent = isSignup ? 'Sign Up' : 'Sign In';
+  document.getElementById('toggle-mode').textContent = isSignup ? 'Have an account? Sign in' : 'Need an account? Sign up';
+  document.getElementById('password').autocomplete = isSignup ? 'new-password' : 'current-password';
+  showAuthError('');
+});
+
+document.getElementById('auth-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  showAuthError('');
+  try {
+    if (isSignup) await auth.createUserWithEmailAndPassword(email, password);
+    else await auth.signInWithEmailAndPassword(email, password);
+  } catch (err) { showAuthError(err.message); }
+});
+
+document.getElementById('google-btn').addEventListener('click', async () => {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try {
+    await auth.signInWithPopup(provider);
+  } catch (err) {
+    if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
+      try { await auth.signInWithRedirect(provider); } catch (e2) { showAuthError(e2.message); }
+    } else { showAuthError(err.message); }
+  }
+});
+
+document.getElementById('signout-btn').addEventListener('click', () => auth.signOut());
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg ? '⚠️ ' + msg.replace('Firebase: ', '') : '';
+}
+
+auth.onAuthStateChanged(user => {
+  if (user) {
+    currentUid = user.uid;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('user-email').textContent = user.email || 'Signed in';
+    requestNotificationPermission();
+    loadFromCloud(user.uid);   // ONLY call here
+  } else {
+    currentUid = null;
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  }
+});
+
+/* ============================================================
+   CLOUD SYNC (Firebase — your own events)
+   ============================================================ */
+function showSyncStatus(state, msg = '') {
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  const states = { loading: '🔄 Loading…', synced: '✅ Synced', error: `⚠️ ${msg}`, offline: '📵 Offline' };
+  el.textContent = states[state] || state;
+  el.className = `sync-status sync-${state}`;
+  el.title = msg || state;
+}
+
+async function loadFromCloud(uid) {
+  showSyncStatus('loading');
+  const timeoutId = setTimeout(() => showSyncStatus('offline'), 8000);
+  try {
+    const snapshot = await db.ref(`${APP_KEY}/users/${uid}/data`).get();
+    clearTimeout(timeoutId);
+    if (snapshot.exists()) {
+      appData = snapshot.val();
+      if (!appData.events) appData.events = {};
+    } else {
+      appData = getDefaultData();
+    }
+    renderApp();
+    scheduleReminders();
+    showSyncStatus('synced');
+  } catch (err) {
+    clearTimeout(timeoutId);
+    showSyncStatus('error', err.message);
+  }
+}
+
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveToCloud(currentUid), 800);
+}
+async function saveToCloud(uid) {
+  if (!uid) return;
+  try {
+    await db.ref(`${APP_KEY}/users/${uid}/data`).set(appData);
+    showSyncStatus('synced');
+  } catch (err) {
+    showSyncStatus('error', err.message);
+  }
+}
+
+/* ============================================================
+   GOOGLE CALENDAR — read-only overlay
+   ============================================================ */
+function initGoogleClient() {
+  if (tokenClient || !window.google || !google.accounts || !google.accounts.oauth2) return;
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: GOOGLE_SCOPE,
+    callback: () => {}   // replaced per-request by getToken()
+  });
+  // Auto-reconnect if previously connected this browser
+  if (localStorage.getItem('cal_g_connected') === '1') connectGoogle(true);
+}
+
+function getToken(interactive) {
+  return new Promise((resolve, reject) => {
+    if (!tokenClient) { reject(new Error('Google not ready yet')); return; }
+    tokenClient.callback = (resp) => {
+      if (resp && resp.access_token) { googleAccessToken = resp.access_token; resolve(resp.access_token); }
+      else reject(new Error('No access token'));
+    };
+    tokenClient.error_callback = (err) => reject(new Error(err && err.message ? err.message : 'auth error'));
+    tokenClient.requestAccessToken({ prompt: interactive ? '' : '' });
+  });
+}
+
+async function connectGoogle(silent) {
+  try {
+    await getToken(!silent);
+    googleConnected = true;
+    localStorage.setItem('cal_g_connected', '1');
+    document.getElementById('gcal-btn').classList.add('connected');
+    await loadGoogleCalendars();
+    syncGoogleForView(true);
+  } catch (err) {
+    if (!silent) showSyncStatus('error', 'Google: ' + err.message);
+  }
+}
+
+function disconnectGoogle() {
+  googleConnected = false; googleAccessToken = null; googleEvents = []; googleCalendars = [];
+  gRange = null;
+  localStorage.removeItem('cal_g_connected');
+  document.getElementById('gcal-btn').classList.remove('connected');
+  closeGcalPop();
+  renderApp();
+}
+
+async function gfetch(url) {
+  let r = await fetch(url, { headers: { Authorization: 'Bearer ' + googleAccessToken } });
+  if (r.status === 401) {
+    await getToken(false);
+    r = await fetch(url, { headers: { Authorization: 'Bearer ' + googleAccessToken } });
+  }
+  return r;
+}
+
+async function loadGoogleCalendars() {
+  const r = await gfetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader');
+  if (!r.ok) throw new Error('calendar list ' + r.status);
+  const data = await r.json();
+  googleCalendars = (data.items || []).map(c => ({ id: c.id, summary: c.summary, backgroundColor: c.backgroundColor || '#5a7a9a' }));
+  const saved = JSON.parse(localStorage.getItem('cal_g_enabled') || 'null');
+  enabledCals = new Set(saved && saved.length ? saved : googleCalendars.map(c => c.id));
+}
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function normalizeGoogleEvent(it, cal) {
+  if (it.status === 'cancelled' || !it.start) return null;
+  let date, allDay, start = '', end = '';
+  if (it.start.date) { allDay = true; date = it.start.date; }
+  else if (it.start.dateTime) {
+    allDay = false;
+    const sd = new Date(it.start.dateTime);
+    date = ymd(sd); start = pad2(sd.getHours()) + ':' + pad2(sd.getMinutes());
+    if (it.end && it.end.dateTime) { const ed = new Date(it.end.dateTime); end = pad2(ed.getHours()) + ':' + pad2(ed.getMinutes()); }
+  } else return null;
+  return {
+    id: 'g_' + (it.id || Math.random().toString(36).slice(2)),
+    title: it.summary || '(no title)',
+    date, allDay, start, end,
+    color: cal.backgroundColor || '#5a7a9a',
+    notes: [it.description, it.location].filter(Boolean).join('\n'),
+    location: it.location || '',
+    readonly: true, calId: cal.id, calName: cal.summary
+  };
+}
+
+async function fetchGoogleEvents(wmin, wmax) {
+  const timeMin = wmin.toISOString(), timeMax = wmax.toISOString();
+  const all = [];
+  for (const cal of googleCalendars) {
+    let pageToken = '';
+    do {
+      const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events`
+        + `?singleEvents=true&orderBy=startTime&maxResults=2500`
+        + `&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}`
+        + (pageToken ? `&pageToken=${pageToken}` : '');
+      const r = await gfetch(url);
+      if (!r.ok) throw new Error(cal.summary + ' ' + r.status);
+      const data = await r.json();
+      (data.items || []).forEach(it => { const ev = normalizeGoogleEvent(it, cal); if (ev) all.push(ev); });
+      pageToken = data.nextPageToken || '';
+    } while (pageToken);
+  }
+  googleEvents = all;
+}
+
+function viewRange() {
+  // generous range around the current view, so navigation rarely refetches
+  let min, max;
+  if (currentView === 'year') { min = new Date(cursor.getFullYear(), 0, 1); max = new Date(cursor.getFullYear(), 11, 31); }
+  else if (currentView === 'month') { min = new Date(cursor.getFullYear(), cursor.getMonth(), 1); max = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0); }
+  else if (currentView === 'week') { min = startOfWeek(cursor); max = addDays(min, 6); }
+  else { min = new Date(cursor); max = new Date(cursor); }
+  return { min, max };
+}
+
+async function syncGoogleForView() {
+  if (!googleConnected || gFetching) return;
+  const { min, max } = viewRange();
+  if (gRange && min.getTime() >= gRange.min && max.getTime() <= gRange.max) return;
+  const wmin = new Date(min); wmin.setMonth(wmin.getMonth() - 3);
+  const wmax = new Date(max); wmax.setMonth(wmax.getMonth() + 3);
+  gFetching = true;
+  showSyncStatus('loading');
+  try {
+    await fetchGoogleEvents(wmin, wmax);
+    gRange = { min: wmin.getTime(), max: wmax.getTime() };
+    renderApp();
+    showSyncStatus('synced');
+  } catch (err) {
+    showSyncStatus('error', 'Google: ' + err.message);
+  } finally { gFetching = false; }
+}
+
+/* ---- Google calendars popover ---- */
+document.getElementById('gcal-btn').addEventListener('click', () => {
+  if (!googleConnected) { connectGoogle(false); return; }
+  const pop = document.getElementById('gcal-pop');
+  if (pop.hidden) openGcalPop(); else closeGcalPop();
+});
+function openGcalPop() {
+  const pop = document.getElementById('gcal-pop');
+  let html = '<h3>Google calendars</h3>';
+  googleCalendars.forEach(c => {
+    html += `<label class="gcal-item">
+      <input type="checkbox" data-cal="${esc(c.id)}" ${enabledCals.has(c.id) ? 'checked' : ''}>
+      <span class="gcal-swatch" style="background:${c.backgroundColor}"></span>
+      <span class="gcal-name" title="${esc(c.summary)}">${esc(c.summary)}</span>
+    </label>`;
+  });
+  html += `<div class="gcal-foot">
+    <button class="btn btn-ghost" id="gcal-refresh">Refresh</button>
+    <button class="btn btn-danger" id="gcal-disconnect" style="flex:1 !important;">Disconnect</button>
+  </div>`;
+  pop.innerHTML = html;
+  pop.hidden = false;
+  document.getElementById('gcal-btn').setAttribute('aria-expanded', 'true');
+  pop.querySelectorAll('input[data-cal]').forEach(cb => cb.addEventListener('change', () => {
+    if (cb.checked) enabledCals.add(cb.dataset.cal); else enabledCals.delete(cb.dataset.cal);
+    localStorage.setItem('cal_g_enabled', JSON.stringify([...enabledCals]));
+    renderApp();
+  }));
+  document.getElementById('gcal-refresh').addEventListener('click', () => { gRange = null; closeGcalPop(); syncGoogleForView(); });
+  document.getElementById('gcal-disconnect').addEventListener('click', disconnectGoogle);
+}
+function closeGcalPop() {
+  const pop = document.getElementById('gcal-pop');
+  pop.hidden = true;
+  document.getElementById('gcal-btn').setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.gcal-wrap')) closeGcalPop();
+});
+
+/* ============================================================
+   DATE HELPERS
+   ============================================================ */
+function ymd(d) { return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+function parseYmd(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function isSameDay(a, b) { return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function startOfWeek(d) { const r = new Date(d); r.setDate(d.getDate() - d.getDay()); r.setHours(0,0,0,0); return r; }
+function addDays(d, n) { const r = new Date(d); r.setDate(d.getDate()+n); return r; }
+function fmtTime(t) {
+  if (!t) return '';
+  let [h, m] = t.split(':').map(Number);
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12; if (h === 0) h = 12;
+  return `${h}:${pad2(m)} ${ap}`;
+}
+
+/* combined event accessors (app + enabled Google) */
+function appEventsForDay(ds) { return Object.values(appData.events).filter(e => e.date === ds); }
+function googleEventsForDay(ds) { return googleEvents.filter(e => e.date === ds && enabledCals.has(e.calId)); }
+function allForDay(ds) {
+  return [...appEventsForDay(ds), ...googleEventsForDay(ds)].sort((a,b) => {
+    if (a.allDay && !b.allDay) return -1;
+    if (!a.allDay && b.allDay) return 1;
+    return (a.start||'').localeCompare(b.start||'');
+  });
+}
+function dayHasAny(ds) { return appEventsForDay(ds).length > 0 || googleEventsForDay(ds).length > 0; }
+function findEventById(id) { return appData.events[id] || googleEvents.find(e => e.id === id) || null; }
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function renderApp() {
+  const canvas = document.getElementById('canvas');
+  if (currentView === 'year') renderYear(canvas);
+  else if (currentView === 'month') renderMonth(canvas);
+  else if (currentView === 'week') renderWeek(canvas);
+  else renderDay(canvas);
+}
+function setPeriodLabel(text) { document.getElementById('period-label').textContent = text; }
+
+function chipHtml(e) {
+  const t = e.allDay ? '' : `<span class="chip-time">${fmtTime(e.start)}</span>`;
+  const ro = e.readonly ? ' readonly' : '';
+  const style = e.readonly ? `color:${e.color}` : `background:${e.color}`;
+  return `<span class="evt-chip${ro}" style="${style}" data-evid="${esc(e.id)}" title="${esc(e.title)}">${t}${esc(e.title)}</span>`;
+}
+
+/* ---------- MONTH ---------- */
+function renderMonth(canvas) {
+  setPeriodLabel(`${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`);
+  const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+  const gridStart = startOfWeek(first);
+  const today = new Date();
+
+  let html = '<div class="weekday-row" aria-hidden="true">' + WEEKDAYS.map(d => `<span>${d}</span>`).join('') + '</div>';
+  html += '<div class="month-grid" role="grid">';
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(gridStart, i);
+    const ds = ymd(d);
+    const inMonth = d.getMonth() === cursor.getMonth();
+    const isToday = isSameDay(d, today);
+    const evts = allForDay(ds);
+    let chips = evts.slice(0, 3).map(chipHtml).join('');
+    if (evts.length > 3) chips += `<span class="evt-more">+${evts.length-3} more</span>`;
+    html += `<button class="day-cell ${inMonth?'':'other-month'} ${isToday?'is-today':''}" role="gridcell"
+      data-date="${ds}" aria-label="${d.toDateString()}, ${evts.length} events">
+      <span class="day-num">${d.getDate()}</span>${chips}</button>`;
+  }
+  html += '</div>';
+  canvas.innerHTML = html;
+
+  canvas.querySelectorAll('.day-cell').forEach(cell => {
+    cell.addEventListener('click', (e) => {
+      const chip = e.target.closest('.evt-chip');
+      const ds = cell.dataset.date;
+      if (chip) openModal(ds, findEventById(chip.dataset.evid));
+      else openModal(ds, null);
+    });
+  });
+}
+
+/* ---------- YEAR ---------- */
+function renderYear(canvas) {
+  const year = cursor.getFullYear();
+  setPeriodLabel(`${year}`);
+  const today = new Date();
+  let html = '<div class="year-grid">';
+  for (let m = 0; m < 12; m++) {
+    const first = new Date(year, m, 1);
+    const gridStart = startOfWeek(first);
+    html += `<div class="mini-month"><h3 data-month="${m}" tabindex="0" role="button" aria-label="Open ${MONTHS[m]} ${year}">${MONTHS[m]}</h3><div class="mini-grid">`;
+    WEEKDAYS.forEach(d => html += `<span class="mh">${d[0]}</span>`);
+    for (let i = 0; i < 42; i++) {
+      const d = addDays(gridStart, i);
+      if (d.getMonth() !== m) { html += '<span class="mini-day blank"></span>'; continue; }
+      const ds = ymd(d);
+      const isToday = isSameDay(d, today);
+      const has = dayHasAny(ds);
+      html += `<button class="mini-day ${isToday?'is-today':''} ${has?'has-evt':''}" data-date="${ds}" aria-label="${d.toDateString()}">${d.getDate()}</button>`;
+    }
+    html += '</div></div>';
+  }
+  html += '</div>';
+  canvas.innerHTML = html;
+
+  canvas.querySelectorAll('.mini-month h3').forEach(h => {
+    const go = () => { cursor = new Date(year, Number(h.dataset.month), 1); switchView('month'); };
+    h.addEventListener('click', go);
+    h.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); go(); } });
+  });
+  canvas.querySelectorAll('.mini-day').forEach(d => {
+    d.addEventListener('click', () => { cursor = parseYmd(d.dataset.date); switchView('day'); });
+  });
+}
+
+/* ---------- WEEK ---------- */
+function renderWeek(canvas) {
+  const weekStart = startOfWeek(cursor);
+  const weekEnd = addDays(weekStart, 6);
+  const sameMonth = weekStart.getMonth() === weekEnd.getMonth();
+  setPeriodLabel(sameMonth
+    ? `${MONTHS[weekStart.getMonth()]} ${weekStart.getDate()}–${weekEnd.getDate()}, ${weekStart.getFullYear()}`
+    : `${MONTHS[weekStart.getMonth()].slice(0,3)} ${weekStart.getDate()} – ${MONTHS[weekEnd.getMonth()].slice(0,3)} ${weekEnd.getDate()}, ${weekEnd.getFullYear()}`);
+  const days = Array.from({length:7}, (_,i) => addDays(weekStart, i));
+  renderTimeGrid(canvas, days, `60px repeat(7, 1fr)`);
+}
+
+/* ---------- DAY ---------- */
+function renderDay(canvas) {
+  setPeriodLabel(`${WEEKDAYS[cursor.getDay()]}, ${MONTHS[cursor.getMonth()]} ${cursor.getDate()}, ${cursor.getFullYear()}`);
+  renderTimeGrid(canvas, [new Date(cursor)], `60px 1fr`);
+}
+
+/* ---------- shared time grid ---------- */
+function renderTimeGrid(canvas, days, colTemplate) {
+  const today = new Date();
+  let head = `<div class="timegrid-head" style="grid-template-columns:${colTemplate}"><div></div>`;
+  days.forEach(d => {
+    const isToday = isSameDay(d, today);
+    head += `<div class="tg-dayhead ${isToday?'is-today':''}" data-date="${ymd(d)}">
+      <div class="dh-day">${WEEKDAYS[d.getDay()]}</div><div class="dh-num">${d.getDate()}</div></div>`;
+  });
+  head += '</div>';
+
+  let allday = `<div class="allday-row" style="grid-template-columns:${colTemplate}"><div class="allday-label">all-day</div>`;
+  days.forEach(d => {
+    const ds = ymd(d);
+    const chips = allForDay(ds).filter(e => e.allDay).map(chipHtml).join('');
+    allday += `<div class="allday-cell" data-date="${ds}">${chips}</div>`;
+  });
+  allday += '</div>';
+
+  let body = `<div class="timegrid-body" style="grid-template-columns:${colTemplate}"><div>`;
+  for (let h = 0; h < 24; h++) {
+    const label = h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h-12} PM`;
+    body += `<div class="tg-hourlabel">${label}</div>`;
+  }
+  body += '</div>';
+  days.forEach(d => {
+    const ds = ymd(d);
+    body += `<div class="tg-col" data-date="${ds}">`;
+    for (let h = 0; h < 24; h++) body += `<div class="tg-hourcell" data-hour="${h}"></div>`;
+    allForDay(ds).filter(e => !e.allDay).forEach(e => {
+      const [sh, sm] = (e.start||'00:00').split(':').map(Number);
+      let [eh, em] = (e.end||e.start||'00:00').split(':').map(Number);
+      let startMin = sh*60 + sm, endMin = eh*60 + em;
+      if (endMin <= startMin) endMin = startMin + 30;
+      const top = startMin * (52/60);
+      const height = Math.max((endMin - startMin) * (52/60), 22);
+      const timeLabel = `${fmtTime(e.start)}${e.end?' – '+fmtTime(e.end):''}`;
+      const ro = e.readonly ? ' readonly' : '';
+      const style = e.readonly ? `top:${top}px;height:${height}px;color:${e.color}` : `top:${top}px;height:${height}px;background:${e.color}`;
+      body += `<div class="tg-event${ro}" style="${style}" data-evid="${esc(e.id)}">
+        <div class="te-title">${esc(e.title)}</div><div class="te-time">${timeLabel}</div></div>`;
+    });
+    body += '</div>';
+  });
+  body += '</div>';
+
+  canvas.innerHTML = `<div class="timegrid-wrap">${head}${allday}<div class="timegrid-scroll" id="tg-scroll">${body}</div></div>`;
+  const scroll = document.getElementById('tg-scroll');
+  if (scroll) scroll.scrollTop = 7 * 52;
+
+  canvas.querySelectorAll('.tg-dayhead').forEach(h => h.addEventListener('click', () => { cursor = parseYmd(h.dataset.date); switchView('day'); }));
+  canvas.querySelectorAll('.tg-hourcell').forEach(cell => {
+    cell.addEventListener('click', () => {
+      const ds = cell.closest('.tg-col').dataset.date;
+      const h = pad2(cell.dataset.hour);
+      openModal(ds, null, `${h}:00`);
+    });
+  });
+  canvas.querySelectorAll('.tg-event').forEach(ev => {
+    ev.addEventListener('click', (e) => { e.stopPropagation(); openModal(ev.closest('.tg-col').dataset.date, findEventById(ev.dataset.evid)); });
+  });
+  canvas.querySelectorAll('.allday-cell').forEach(cell => {
+    cell.addEventListener('click', (e) => {
+      const chip = e.target.closest('.evt-chip');
+      const ds = cell.dataset.date;
+      if (chip) openModal(ds, findEventById(chip.dataset.evid));
+      else { openModal(ds, null); document.getElementById('ev-allday').checked = true; toggleTimeFields(); }
+    });
+  });
+}
+
+function esc(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.view-switch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+  renderApp();
+  syncGoogleForView();
+}
+document.querySelectorAll('.view-switch button').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+document.getElementById('prev-btn').addEventListener('click', () => navigate(-1));
+document.getElementById('next-btn').addEventListener('click', () => navigate(1));
+document.getElementById('today-btn').addEventListener('click', () => { cursor = new Date(); renderApp(); syncGoogleForView(); });
+
+function navigate(dir) {
+  if (currentView === 'year') cursor = new Date(cursor.getFullYear()+dir, cursor.getMonth(), 1);
+  else if (currentView === 'month') cursor = new Date(cursor.getFullYear(), cursor.getMonth()+dir, 1);
+  else if (currentView === 'week') cursor = addDays(cursor, 7*dir);
+  else cursor = addDays(cursor, dir);
+  renderApp();
+  syncGoogleForView();
+}
+
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('modal').classList.contains('open')) return;
+  if (document.getElementById('import-modal').classList.contains('open')) return;
+  if (document.getElementById('app').style.display === 'none') return;
+  if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowLeft') navigate(-1);
+  else if (e.key === 'ArrowRight') navigate(1);
+  else if (e.key === 't' || e.key === 'T') { cursor = new Date(); renderApp(); syncGoogleForView(); }
+  else if (e.key === 'n' || e.key === 'N') openModal(ymd(new Date()), null);
+});
+
+/* ============================================================
+   MODAL (create / edit / view event)
+   ============================================================ */
+const modal = document.getElementById('modal');
+const colorPicker = document.getElementById('color-picker');
+COLORS.forEach(c => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'color-swatch'; b.style.background = c;
+  b.setAttribute('aria-label', 'Color ' + c);
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => selectColor(c));
+  colorPicker.appendChild(b);
+});
+function selectColor(c) {
+  selectedColor = c;
+  [...colorPicker.children].forEach((b,i) => b.setAttribute('aria-pressed', COLORS[i] === c));
+}
+
+function setModalReadonly(on, label) {
+  modalReadonly = on;
+  ['ev-title','ev-date','ev-allday','ev-start','ev-end','ev-reminder','ev-notes'].forEach(id => { document.getElementById(id).disabled = on; });
+  [...colorPicker.children].forEach(b => b.disabled = on);
+  document.getElementById('save-btn').style.display = on ? 'none' : '';
+  document.getElementById('cancel-btn').textContent = on ? 'Close' : 'Cancel';
+  const note = document.getElementById('ro-note');
+  note.hidden = !on;
+  if (on) note.textContent = '🔒 From Google Calendar' + (label ? ' · ' + label : '') + ' (read-only)';
+}
+
+function openModal(dateStr, ev = null, presetTime = null) {
+  lastFocused = document.activeElement;
+  const ro = !!(ev && ev.readonly);
+  editingId = (ev && !ro) ? ev.id : null;
+  document.getElementById('modal-title').textContent = ro ? 'Event' : (ev ? 'Edit Event' : 'New Event');
+  document.getElementById('modal-err').textContent = '';
+  document.getElementById('ev-title').value = ev ? ev.title : '';
+  document.getElementById('ev-date').value = (ev ? ev.date : dateStr) || ymd(new Date());
+  document.getElementById('ev-allday').checked = ev ? !!ev.allDay : false;
+  document.getElementById('ev-start').value = ev ? (ev.start || '09:00') : (presetTime || '09:00');
+  document.getElementById('ev-end').value = ev ? (ev.end || '10:00') : (presetTime ? addHour(presetTime) : '10:00');
+  document.getElementById('ev-reminder').value = ev ? String(ev.reminder ?? -1) : '-1';
+  document.getElementById('ev-notes').value = ev ? (ev.notes || '') : '';
+  selectedColor = ev ? ev.color : COLORS[1];
+  [...colorPicker.children].forEach((b,i) => b.setAttribute('aria-pressed', COLORS[i] === selectedColor));
+  document.getElementById('delete-btn').style.display = (ev && !ro) ? 'block' : 'none';
+  toggleTimeFields();
+  setModalReadonly(ro, ev && ev.calName);
+
+  modal.classList.add('open');
+  setTimeout(() => { if (!ro) document.getElementById('ev-title').focus(); else document.getElementById('cancel-btn').focus(); }, 50);
+}
+
+function addHour(t) { let [h,m] = t.split(':').map(Number); h = (h+1)%24; return `${pad2(h)}:${pad2(m)}`; }
+
+function closeModal() {
+  modal.classList.remove('open');
+  if (lastFocused) lastFocused.focus();
+}
+document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('cancel-btn').addEventListener('click', closeModal);
+modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+
+document.getElementById('ev-allday').addEventListener('change', toggleTimeFields);
+function toggleTimeFields() {
+  document.getElementById('time-fields').style.display = document.getElementById('ev-allday').checked ? 'none' : 'grid';
+}
+
+modal.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const list = [...modal.querySelectorAll('button, input, textarea, select')].filter(el => el.offsetParent !== null && !el.disabled);
+  if (!list.length) return;
+  const first = list[0], last = list[list.length-1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+document.getElementById('add-btn').addEventListener('click', () => {
+  openModal((currentView === 'day') ? ymd(cursor) : ymd(new Date()), null);
+});
+
+document.getElementById('event-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (modalReadonly) { closeModal(); return; }
+  const title = document.getElementById('ev-title').value.trim();
+  if (!title) { document.getElementById('modal-err').textContent = 'Please enter a title.'; return; }
+  const allDay = document.getElementById('ev-allday').checked;
+  const start = document.getElementById('ev-start').value;
+  const end = document.getElementById('ev-end').value;
+  if (!allDay && start && end && end < start) {
+    document.getElementById('modal-err').textContent = 'End time must be after start time.'; return;
+  }
+  const id = editingId || ('e' + Date.now() + Math.random().toString(36).slice(2,6));
+  appData.events[id] = {
+    id, title,
+    date: document.getElementById('ev-date').value,
+    allDay,
+    start: allDay ? '' : start,
+    end: allDay ? '' : end,
+    reminder: Number(document.getElementById('ev-reminder').value),
+    color: selectedColor,
+    notes: document.getElementById('ev-notes').value.trim(),
+    notified: false
+  };
+  scheduleSave();
+  scheduleReminders();
+  closeModal();
+  renderApp();
+});
+
+document.getElementById('delete-btn').addEventListener('click', () => {
+  if (editingId && appData.events[editingId]) {
+    delete appData.events[editingId];
+    scheduleSave();
+    closeModal();
+    renderApp();
+  }
+});
+
+/* ============================================================
+   TICKET IMPORT  (PDF / image → AI extraction via proxy)
+   ============================================================ */
+document.getElementById('import-btn').addEventListener('click', () => document.getElementById('ticket-input').click());
+document.getElementById('ticket-input').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (file) handleTicketFile(file);
+});
+
+function showImportOverlay(text) {
+  document.getElementById('import-overlay-text').textContent = text;
+  document.getElementById('import-overlay').classList.add('open');
+}
+function hideImportOverlay() { document.getElementById('import-overlay').classList.remove('open'); }
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1]);
+    r.onerror = () => rej(new Error('could not read file'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function handleTicketFile(file) {
+  if (PROXY_URL.includes('YOUR-RENDER-APP')) {
+    showImportOverlay('Set up the extraction proxy first (PROXY_URL in index.html).');
+    setTimeout(hideImportOverlay, 3500);
+    return;
+  }
+  showImportOverlay('Reading “' + file.name + '”…');
+  try {
+    const b64 = await fileToBase64(file);
+    const r = await fetch(PROXY_URL.replace(/\/$/, '') + '/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileBase64: b64, mediaType: file.type || 'application/octet-stream', fileName: file.name, today: ymd(new Date()) })
+    });
+    if (!r.ok) { const t = await r.text(); throw new Error('proxy ' + r.status + ' ' + t.slice(0, 160)); }
+    const data = await r.json();
+    hideImportOverlay();
+    const evs = (data.events || []).filter(x => x && x.title && x.date);
+    if (!evs.length) { showImportOverlay('No event details found. Try a clearer image or PDF.'); setTimeout(hideImportOverlay, 3000); return; }
+    if (evs.length === 1) openModalFromExtracted(evs[0]);
+    else openImportReview(evs);
+  } catch (err) {
+    hideImportOverlay();
+    showImportOverlay('Couldn’t extract: ' + err.message);
+    setTimeout(hideImportOverlay, 4000);
+  }
+}
+
+function extractedToEvent(x, id) {
+  const notes = [x.notes, x.location ? ('📍 ' + x.location) : ''].filter(Boolean).join('\n');
+  return {
+    id: id || ('e' + Date.now() + Math.random().toString(36).slice(2,6)),
+    title: x.title || 'Event',
+    date: x.date,
+    allDay: !!x.all_day,
+    start: x.all_day ? '' : (x.start_time || ''),
+    end: x.all_day ? '' : (x.end_time || ''),
+    reminder: -1,
+    color: COLORS[3],
+    notes,
+    notified: false
+  };
+}
+
+function openModalFromExtracted(x) {
+  openModal(x.date || ymd(new Date()), null);
+  document.getElementById('ev-title').value = x.title || '';
+  document.getElementById('ev-allday').checked = !!x.all_day;
+  if (x.start_time) document.getElementById('ev-start').value = x.start_time;
+  if (x.end_time) document.getElementById('ev-end').value = x.end_time;
+  document.getElementById('ev-notes').value = [x.notes, x.location ? ('📍 ' + x.location) : ''].filter(Boolean).join('\n');
+  selectedColor = COLORS[3];
+  [...colorPicker.children].forEach((b,i) => b.setAttribute('aria-pressed', COLORS[i] === selectedColor));
+  toggleTimeFields();
+}
+
+const importModal = document.getElementById('import-modal');
+let importCandidates = [];
+function openImportReview(evs) {
+  importCandidates = evs;
+  const list = document.getElementById('import-list');
+  list.innerHTML = evs.map((x, i) => {
+    const time = x.all_day ? 'All day' : (x.start_time ? fmtTime(x.start_time) : '');
+    const meta = [x.date, time, x.location].filter(Boolean).join(' · ');
+    return `<label class="import-item">
+      <input type="checkbox" data-idx="${i}" checked>
+      <span class="ii-body"><span class="ii-title">${esc(x.title)}</span><span class="ii-meta">${esc(meta)}</span></span>
+    </label>`;
+  }).join('');
+  importModal.classList.add('open');
+}
+function closeImportReview() { importModal.classList.remove('open'); }
+document.getElementById('import-close').addEventListener('click', closeImportReview);
+document.getElementById('import-cancel').addEventListener('click', closeImportReview);
+importModal.addEventListener('click', (e) => { if (e.target === importModal) closeImportReview(); });
+document.getElementById('import-add').addEventListener('click', () => {
+  importModal.querySelectorAll('input[data-idx]:checked').forEach(cb => {
+    const ev = extractedToEvent(importCandidates[Number(cb.dataset.idx)]);
+    appData.events[ev.id] = ev;
+  });
+  scheduleSave();
+  scheduleReminders();
+  closeImportReview();
+  renderApp();
+});
+
+/* ============================================================
+   REMINDERS (your events, browser notifications while open)
+   ============================================================ */
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+}
+let reminderTimers = [];
+function scheduleReminders() {
+  reminderTimers.forEach(t => clearTimeout(t));
+  reminderTimers = [];
+  if (!('Notification' in window)) return;
+  const now = Date.now();
+  Object.values(appData.events).forEach(e => {
+    if (e.reminder == null || e.reminder < 0) return;
+    const timeStr = e.allDay ? '09:00' : (e.start || '09:00');
+    const t = parseYmd(e.date);
+    const [h,m] = timeStr.split(':').map(Number);
+    t.setHours(h, m, 0, 0);
+    const delay = (t.getTime() - e.reminder * 60000) - now;
+    if (delay > 0 && delay < 2147483647) reminderTimers.push(setTimeout(() => fireReminder(e), delay));
+  });
+}
+function fireReminder(e) {
+  if (Notification.permission === 'granted') {
+    const when = e.allDay ? 'today' : fmtTime(e.start);
+    new Notification('📅 ' + e.title, { body: e.reminder === 0 ? `Now — ${when}` : `Coming up at ${when}`, tag: e.id });
+  }
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+window.addEventListener('load', () => { setTimeout(initGoogleClient, 300); });
+switchView('month');
+</script>
+</body>
+</html>
